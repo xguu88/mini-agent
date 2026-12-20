@@ -1,0 +1,102 @@
+[
+  {
+    "name": "200 轮连续对话与压缩回查",
+    "passed": true,
+    "metrics": {
+      "turns": 200,
+      "compaction_count": 43,
+      "archived_messages": 433,
+      "active_window_messages": 23,
+      "compression_ratio": "87.1%",
+      "fact_recall_rate": "100.0% (4/4)",
+      "preference_update_accurate": true,
+      "tool_pair_integrity": "215/215 (100%)",
+      "elapsed_ms": 8879.4
+    }
+  },
+  {
+    "name": "10 窗口多线程并发持久化",
+    "passed": true,
+    "metrics": {
+      "concurrent_sessions": 10,
+      "errors": 0,
+      "lost_writes": 0,
+      "crosstalk_count": 0,
+      "elapsed_ms": 990.9
+    }
+  },
+  {
+    "name": "Memory 冲突更新与显式遗忘",
+    "passed": true,
+    "metrics": {
+      "entries_after_update_and_question": 1,
+      "old_preference_invalidated": true,
+      "entries_after_forget": 0
+    }
+  },
+  {
+    "name": "写工具幂等与崩溃恢复",
+    "passed": true,
+    "metrics": {
+      "recovery_status": "completed",
+      "side_effect_count": 1,
+      "duplicate_writes": 0
+    }
+  },
+  {
+    "name": "异步工具非阻塞前台交互",
+    "passed": true,
+    "metrics": {
+      "foreground_ack_ms": 101.2,
+      "job_running_during_fg_chat": true,
+      "foreground_chats_completed": 2,
+      "final_job_status": "SUCCEEDED"
+    }
+  },
+  {
+    "name": "Busy 改目标与旧版本写操作拦截",
+    "passed": true,
+    "metrics": {
+      "bumped_version": 2,
+      "stale_v1_disposition": "stale_archived",
+      "fresh_v2_disposition": "delivered",
+      "stale_writes_executed": 0
+    }
+  },
+  {
+    "name": "定时复盘时区窗口与宕机补跑幂等",
+    "passed": true,
+    "metrics": {
+      "catchup_0920_status": "succeeded",
+      "retry_0925_status": "already_executed",
+      "notifications_sent": 1
+    }
+  },
+  {
+    "name": "不同会话规模 Context 组装 P95 耗时与预算",
+    "passed": true,
+    "metrics": {
+      "short_10t_p95_ms": 0.39,
+      "medium_50t_p95_ms": 0.52,
+      "long_150t_p95_ms": 0.59,
+      "budget_4000_respected": true
+    }
+  },
+  {
+    "name": "模型异常容错（429/503/401/截断/空正文）",
+    "passed": true,
+    "metrics": {
+      "http_retry_policy_ok": true,
+      "length_status": "incomplete",
+      "empty_status": "error",
+      "memory_polluted_on_error": false
+    }
+  },
+  {
+    "name": "双协议解析契约一致性（Anthropic vs OpenAI）",
+    "passed": true,
+    "metrics": {
+      "semantic_parity": "100%"
+    }
+  }
+]

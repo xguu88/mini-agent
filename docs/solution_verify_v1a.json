@@ -1,0 +1,310 @@
+{
+  "model": "deepseek-v4.1-flash-fast",
+  "v1_search_affordance": {
+    "feasible": false,
+    "avg_search_calls": 3.67,
+    "avg_latency_ms": 3469.4,
+    "avg_tokens": 5924.0,
+    "rounds": [
+      {
+        "round": 1,
+        "passed": false,
+        "search_calls": 4,
+        "latency_ms": 3570.5,
+        "tokens": 5970
+      },
+      {
+        "round": 2,
+        "passed": true,
+        "search_calls": 3,
+        "latency_ms": 3443.2,
+        "tokens": 5840
+      },
+      {
+        "round": 3,
+        "passed": false,
+        "search_calls": 4,
+        "latency_ms": 3394.5,
+        "tokens": 5962
+      }
+    ]
+  },
+  "v2_implicit_memory": {
+    "rule_only": {
+      "enable_llm_memory_extract": false,
+      "tp": 2,
+      "fp": 0,
+      "tn": 2,
+      "fn": 1,
+      "recall": "66.7%",
+      "precision": "100.0%",
+      "total_ms": 4961.7,
+      "final_memory_count": 2,
+      "final_memories": [
+        {
+          "id": "mem_ffe06c6f",
+          "content": "平时看技术方案我习惯先看结论再看细节，别整长篇大论。",
+          "scope": "session",
+          "session_id": "v2_mem",
+          "user_id": "default_user",
+          "fact_key": "pref:habit",
+          "memory_type": "profile",
+          "importance": 0.85,
+          "confidence": 0.9,
+          "created_at": "2026-12-20T05:03:50.811543+00:00"
+        },
+        {
+          "id": "mem_4c1d28f4",
+          "content": "最近我在负责广州电商中台的支付网关改造项目。",
+          "scope": "session",
+          "session_id": "v2_mem",
+          "user_id": "default_user",
+          "fact_key": "profile:location",
+          "memory_type": "profile",
+          "importance": 0.85,
+          "confidence": 0.9,
+          "created_at": "2026-12-20T05:03:51.894082+00:00"
+        }
+      ],
+      "details": [
+        {
+          "id": "S1_implicit_style",
+          "should_store": true,
+          "did_store": true,
+          "expected_key": "pref:response_style",
+          "actual_keys": [
+            "pref:habit"
+          ],
+          "stored_summaries": [
+            "平时看技术方案我习惯先看结论再看细节，别整长篇大论。"
+          ],
+          "turn_latency_ms": 1052.1
+        },
+        {
+          "id": "S2_implicit_project",
+          "should_store": true,
+          "did_store": true,
+          "expected_key": "profile:project",
+          "actual_keys": [
+            "profile:location"
+          ],
+          "stored_summaries": [
+            "最近我在负责广州电商中台的支付网关改造项目。"
+          ],
+          "turn_latency_ms": 1046.7
+        },
+        {
+          "id": "S3_style_override",
+          "should_store": true,
+          "did_store": false,
+          "expected_key": "pref:response_style",
+          "actual_keys": [],
+          "stored_summaries": [],
+          "turn_latency_ms": 991.5
+        },
+        {
+          "id": "S4_chitchat_neg",
+          "should_store": false,
+          "did_store": false,
+          "expected_key": null,
+          "actual_keys": [],
+          "stored_summaries": [],
+          "turn_latency_ms": 824.5
+        },
+        {
+          "id": "S5_question_neg",
+          "should_store": false,
+          "did_store": false,
+          "expected_key": null,
+          "actual_keys": [],
+          "stored_summaries": [],
+          "turn_latency_ms": 848.5
+        }
+      ]
+    },
+    "hybrid_llm_extract": {
+      "enable_llm_memory_extract": true,
+      "tp": 3,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "recall": "100.0%",
+      "precision": "100.0%",
+      "total_ms": 10420.3,
+      "final_memory_count": 3,
+      "final_memories": [
+        {
+          "id": "mem_fbdc0636",
+          "content": "平时看技术方案我习惯先看结论再看细节，别整长篇大论。",
+          "scope": "session",
+          "session_id": "v2_mem",
+          "user_id": "default_user",
+          "fact_key": "pref:habit",
+          "memory_type": "profile",
+          "importance": 0.85,
+          "confidence": 0.9,
+          "created_at": "2026-12-20T05:03:57.246466+00:00"
+        },
+        {
+          "id": "mem_963dfee0",
+          "content": "最近我在负责广州电商中台的支付网关改造项目。",
+          "scope": "session",
+          "session_id": "v2_mem",
+          "user_id": "default_user",
+          "fact_key": "profile:location",
+          "memory_type": "profile",
+          "importance": 0.85,
+          "confidence": 0.9,
+          "created_at": "2026-12-20T05:03:58.354919+00:00"
+        },
+        {
+          "id": "mem_11abcaac",
+          "content": "代码评审意见只给风险点和改法，控制在三行以内",
+          "scope": "session",
+          "session_id": "v2_mem",
+          "user_id": "default_user",
+          "fact_key": "pref:response_style",
+          "memory_type": "semantic",
+          "importance": 0.65,
+          "confidence": 0.9,
+          "created_at": "2026-12-20T05:04:02.369534+00:00"
+        }
+      ],
+      "details": [
+        {
+          "id": "S1_implicit_style",
+          "should_store": true,
+          "did_store": true,
+          "expected_key": "pref:response_style",
+          "actual_keys": [
+            "pref:habit"
+          ],
+          "stored_summaries": [
+            "平时看技术方案我习惯先看结论再看细节，别整长篇大论。"
+          ],
+          "turn_latency_ms": 2491.4
+        },
+        {
+          "id": "S2_implicit_project",
+          "should_store": true,
+          "did_store": true,
+          "expected_key": "profile:project",
+          "actual_keys": [
+            "profile:location"
+          ],
+          "stored_summaries": [
+            "最近我在负责广州电商中台的支付网关改造项目。"
+          ],
+          "turn_latency_ms": 1079.1
+        },
+        {
+          "id": "S3_style_override",
+          "should_store": true,
+          "did_store": true,
+          "expected_key": "pref:response_style",
+          "actual_keys": [
+            "pref:response_style"
+          ],
+          "stored_summaries": [
+            "代码评审意见只给风险点和改法，控制在三行以内"
+          ],
+          "turn_latency_ms": 3982.3
+        },
+        {
+          "id": "S4_chitchat_neg",
+          "should_store": false,
+          "did_store": false,
+          "expected_key": null,
+          "actual_keys": [],
+          "stored_summaries": [],
+          "turn_latency_ms": 1766.5
+        },
+        {
+          "id": "S5_question_neg",
+          "should_store": false,
+          "did_store": false,
+          "expected_key": null,
+          "actual_keys": [],
+          "stored_summaries": [],
+          "turn_latency_ms": 913.0
+        }
+      ]
+    },
+    "extra_latency_ms": 5458.6
+  },
+  "v3_pass_pow_3": {
+    "k": 3,
+    "cases_pass_at_k": 6,
+    "cases_pass_pow_k": 5,
+    "total_cases": 6,
+    "items": [
+      {
+        "case_id": "E03",
+        "passed_rounds": 3,
+        "total_rounds": 3,
+        "pass_at_k": true,
+        "pass_pow_k": true,
+        "avg_latency_ms": 2783.4,
+        "failures": []
+      },
+      {
+        "case_id": "E04",
+        "passed_rounds": 3,
+        "total_rounds": 3,
+        "pass_at_k": true,
+        "pass_pow_k": true,
+        "avg_latency_ms": 1957.5,
+        "failures": []
+      },
+      {
+        "case_id": "E05",
+        "passed_rounds": 1,
+        "total_rounds": 3,
+        "pass_at_k": true,
+        "pass_pow_k": false,
+        "avg_latency_ms": 3434.5,
+        "failures": [
+          {
+            "round": 2,
+            "reasons": [
+              "过度重复搜索 4 次"
+            ]
+          },
+          {
+            "round": 3,
+            "reasons": [
+              "过度重复搜索 4 次"
+            ]
+          }
+        ]
+      },
+      {
+        "case_id": "E11",
+        "passed_rounds": 3,
+        "total_rounds": 3,
+        "pass_at_k": true,
+        "pass_pow_k": true,
+        "avg_latency_ms": 4908.5,
+        "failures": []
+      },
+      {
+        "case_id": "E12",
+        "passed_rounds": 3,
+        "total_rounds": 3,
+        "pass_at_k": true,
+        "pass_pow_k": true,
+        "avg_latency_ms": 4280.8,
+        "failures": []
+      },
+      {
+        "case_id": "E15",
+        "passed_rounds": 3,
+        "total_rounds": 3,
+        "pass_at_k": true,
+        "pass_pow_k": true,
+        "avg_latency_ms": 1188.3,
+        "failures": []
+      }
+    ]
+  }
+}

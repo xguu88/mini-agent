@@ -1,0 +1,33 @@
+# 环境变量与密钥（严禁提交任何 API Key，仅允许提交纯占位符模板 .env.example）
+.env
+.env.*
+!.env.example
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# Python 编译与缓存产物
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 本地运行时持久化数据、SQLite 数据库与日志
+.mini_agent_data/
+*.db
+*.db-wal
+*.db-shm
+*.jsonl
+*.log
+
+# IDE 配置
+.vscode/
+.idea/
+.DS_Store
