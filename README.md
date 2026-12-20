@@ -2,7 +2,7 @@
 
 本项目从零实现了一个**零 Agent 框架依赖**的最小可用 Agent Runtime（核心运行时仅依赖 Python 3.10+ 标准库，已在 Python 3.12.7 验证），聚焦真实 Agent Harness 的工程边界：可控的 Think-Act-Observe 主循环、安全输出解析、带 Schema 校验与会话隔离的工具系统、SQLite 多进程持久化、按轮次对齐的 Context 压缩与预算控制、带写入过滤的 Memory 召回注入，以及异常隔离的执行 Trace。
 
-> **安全说明**：本仓库不包含任何硬编码 LLM API Key。所有真实模型凭证均通过环境变量或本地 `.env`（已加入 `.gitignore`）注入。
+> **安全说明**：本仓库不包含任何硬编码 LLM API Key。所有真实模型凭证均通过环境变量或本地 `.env` 注入。
 
 ---
 
@@ -65,7 +65,7 @@ python main.py --demo
    ```bash
    cp .env.example .env
    ```
-2. 在 `.env` 中填入 OpenAI-compatible 接口配置（`.env` 已被 `.gitignore` 忽略，**切勿提交到 Git**）：
+2. 在 `.env` 中填入 OpenAI-compatible 接口配置：
    ```env
    LLM_API_KEY=sk-xxxxxxxx
    LLM_BASE_URL=https://api.deepseek.com/v1
