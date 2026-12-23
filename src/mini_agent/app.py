@@ -19,6 +19,7 @@ from mini_agent.context.history import HistoryArchiveStore
 from mini_agent.context.manager import ContextManager
 from mini_agent.llm.base import BaseLLMClient
 from mini_agent.memory.manager import MemoryManager
+from mini_agent.memory.skills import SkillEntry, SkillManager
 from mini_agent.observability.tracer import ExecutionTracer
 from mini_agent.runtime.agent import AgentRuntime, DEFAULT_SYSTEM_PROMPT
 from mini_agent.session.manager import SessionManager, SessionStore
@@ -32,6 +33,8 @@ from mini_agent.tools.extended import (
     MemoryGetTool,
     MemorySearchTool,
     SearchHistoryTool,
+    SkillGetTool,
+    SkillSearchTool,
 )
 from mini_agent.types import AgentRunResult, SessionState, utc_now_iso
 
@@ -71,6 +74,9 @@ class AgentApp:
         tool_registry: ToolRegistry | None = None,
         enable_extended_tools: bool = False,
         enable_llm_memory_extract: bool = False,
+        enable_skill_learning: bool = False,
+        use_llm_skill_extract: bool = True,
+        async_skill_extract: bool = True,
     ):
         base_dir = Path(data_dir) if data_dir else None
         db_path = (base_dir / "mini_agent.db") if base_dir else None
@@ -90,6 +96,12 @@ class AgentApp:
             db_path=db_path,
             enable_llm_memory_extract=enable_llm_memory_extract,
         )
+        self.skill_manager = SkillManager(
+            db_path=db_path,
+            use_llm_extract=use_llm_skill_extract,
+            async_extract=async_skill_extract,
+        )
+        self.enable_skill_learning = enable_skill_learning
         self.history_archive = HistoryArchiveStore(db_path=db_path)
         self.task_manager = TaskManager(db_path=db_path)
         self.checkpoint_store = CheckpointStore(db_path=db_path)
@@ -122,6 +134,13 @@ class AgentApp:
             ):
                 if self.tool_registry.get(extra_tool.name) is None:
                     self.tool_registry.register(extra_tool)
+        if enable_skill_learning:
+            for skill_tool in (
+                SkillSearchTool(self.skill_manager),
+                SkillGetTool(self.skill_manager),
+            ):
+                if self.tool_registry.get(skill_tool.name) is None:
+                    self.tool_registry.register(skill_tool)
 
         self.context_manager = ContextManager(
             max_turns=max_turns,
@@ -144,6 +163,7 @@ class AgentApp:
             tracer=self.tracer,
             task_manager=self.task_manager,
             checkpoint_store=self.checkpoint_store,
+            skill_manager=self.skill_manager if enable_skill_learning else None,
         )
 
     def create_session(
@@ -351,3 +371,24 @@ class AgentApp:
     def get_todos(self, session_id: str) -> list[TodoItem]:
         """读取指定会话窗口的待办列表（便于 CLI 展示与测试验证）。"""
         return self.todo_store.list_items(session_id)
+
+    def list_skills(
+        self,
+        *,
+        user_id: str = "default_user",
+        include_deprecated: bool = False,
+    ) -> list[SkillEntry]:
+        """读取指定用户已沉淀的可复用 Skill 列表（按 user_id 跨窗口共享）。"""
+        return self.skill_manager.list_skills(
+            user_id=user_id,
+            include_deprecated=include_deprecated,
+        )
+
+    def wait_for_skill_learning(self, session_id: str | None = None, timeout: float = 5.0) -> None:
+        """等待后台异步 Skill 提炼任务完成（便于测试断言或退出前落盘）。"""
+        self.skill_manager.wait_for_pending(session_id=session_id, timeout=timeout)
+
+    def shutdown(self, wait: bool = True) -> None:
+        """优雅关闭内部异步线程池（异步工具执行器与后台 Skill 提炼器）。"""
+        self.async_executor.shutdown(wait=wait)
+        self.skill_manager.shutdown(wait=wait)

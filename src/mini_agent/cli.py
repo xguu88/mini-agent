@@ -27,6 +27,7 @@ HELP_TEXT = """
   /switch <session_id>       切换到指定会话窗口（不存在则自动创建）
   /sessions                  查看当前所有会话窗口及轮次/摘要状态
   /todos                     查看当前会话窗口下的待办事项列表
+  /skills                    查看当前用户已沉淀的可复用经验技能（Skill）
   /trace                     查看当前会话最近一次运行的完整执行轨迹
   /checkpoints               查看当前会话的轮次检查点及是否可续跑
   /resume                    从当前会话最近未完成的检查点续跑
@@ -64,6 +65,11 @@ def run_cli(argv: list[str] | None = None) -> int:
         default="user_a",
         help="当前用户 ID，默认 user_a",
     )
+    parser.add_argument(
+        "--enable-skills",
+        action="store_true",
+        help="开启经验归档与 Skill 渐进式学习（注册 skill_search / skill_get）",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -79,6 +85,8 @@ def run_cli(argv: list[str] | None = None) -> int:
         data_dir=Path(args.data_dir),
         use_llm_summary=not args.demo,
         temperature=temperature,
+        enable_skill_learning=args.enable_skills,
+        use_llm_skill_extract=not args.demo,
     )
     current_session = app.session_manager.get_or_create_session(
         args.session,
@@ -164,6 +172,20 @@ def run_cli(argv: list[str] | None = None) -> int:
                 for item in todos:
                     box = "[x]" if item.status == "completed" else "[ ]"
                     print(f"  {box} #{item.id} ({item.priority}) {item.title}")
+                continue
+
+            if cmd == "/skills":
+                skills = app.list_skills(user_id=args.user, include_deprecated=True)
+                if not skills:
+                    tip = "" if args.enable_skills else "（提示：启动时可加 --enable-skills 开启自动沉淀）"
+                    print(f"用户 [{args.user}] 当前暂无已沉淀的 Skill。{tip}")
+                    continue
+                print(f"用户 [{args.user}] 经验技能库（共 {len(skills)} 条）：")
+                for s in skills:
+                    print(
+                        f"  - [{s.skill_id}] ({s.status:<10} | ok={s.success_count}/fail={s.failure_count}) "
+                        f"{s.name} | 工具={'->'.join(s.tool_sequence)}"
+                    )
                 continue
 
             if cmd == "/trace":

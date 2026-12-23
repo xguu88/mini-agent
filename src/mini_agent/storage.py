@@ -276,3 +276,34 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
             """
         )
         _ensure_column(conn, "notifications", "delivery_status", "TEXT NOT NULL DEFAULT 'delivered'")
+
+        # 9. 可复用经验技能库（按 user_id 跨窗口共享，带 candidate / active / deprecated 生命周期）
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS skills (
+                skill_id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                trigger_scenario TEXT NOT NULL,
+                description TEXT NOT NULL,
+                steps_json TEXT NOT NULL DEFAULT '[]',
+                pitfalls_json TEXT NOT NULL DEFAULT '[]',
+                tool_sequence_json TEXT NOT NULL DEFAULT '[]',
+                status TEXT NOT NULL DEFAULT 'candidate',
+                success_count INTEGER NOT NULL DEFAULT 1,
+                failure_count INTEGER NOT NULL DEFAULT 0,
+                usage_count INTEGER NOT NULL DEFAULT 0,
+                source_session_id TEXT NOT NULL DEFAULT '',
+                source_run_id TEXT NOT NULL DEFAULT '',
+                source_turn_id INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_skills_user_status
+            ON skills (user_id, status)
+            """
+        )

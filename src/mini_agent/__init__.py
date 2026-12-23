@@ -9,7 +9,7 @@ from mini_agent.llm import (
     RuleBasedDemoLLM,
     ScriptedMockLLM,
 )
-from mini_agent.memory import MemoryManager
+from mini_agent.memory import MemoryManager, SkillEntry, SkillManager
 from mini_agent.observability import ExecutionTracer
 from mini_agent.runtime import AgentRuntime
 from mini_agent.session import SessionManager, SessionStore
@@ -30,6 +30,8 @@ __all__ = [
     "ScriptedMockLLM",
     "SessionManager",
     "SessionStore",
+    "SkillEntry",
+    "SkillManager",
     "ToolRegistry",
     "create_default_tool_registry",
 ]

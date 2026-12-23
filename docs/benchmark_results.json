@@ -11,7 +11,7 @@
       "fact_recall_rate": "100.0% (4/4)",
       "preference_update_accurate": true,
       "tool_pair_integrity": "215/215 (100%)",
-      "elapsed_ms": 8879.4
+      "elapsed_ms": 9268.2
     }
   },
   {
@@ -22,7 +22,7 @@
       "errors": 0,
       "lost_writes": 0,
       "crosstalk_count": 0,
-      "elapsed_ms": 990.9
+      "elapsed_ms": 931.6
     }
   },
   {
@@ -47,7 +47,7 @@
     "name": "异步工具非阻塞前台交互",
     "passed": true,
     "metrics": {
-      "foreground_ack_ms": 101.2,
+      "foreground_ack_ms": 104.7,
       "job_running_during_fg_chat": true,
       "foreground_chats_completed": 2,
       "final_job_status": "SUCCEEDED"
@@ -77,8 +77,8 @@
     "passed": true,
     "metrics": {
       "short_10t_p95_ms": 0.39,
-      "medium_50t_p95_ms": 0.52,
-      "long_150t_p95_ms": 0.59,
+      "medium_50t_p95_ms": 0.49,
+      "long_150t_p95_ms": 0.49,
       "budget_4000_respected": true
     }
   },

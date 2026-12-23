@@ -96,6 +96,7 @@ class AgentRuntime:
         tracer: TracerProtocol | None = None,
         task_manager: Any | None = None,
         checkpoint_store: Any | None = None,
+        skill_manager: Any | None = None,
     ):
         self.llm = llm
         self.tool_registry = tool_registry
@@ -108,6 +109,7 @@ class AgentRuntime:
         self.tracer = tracer
         self.task_manager = task_manager
         self.checkpoint_store = checkpoint_store
+        self.skill_manager = skill_manager
 
     def run(self, user_input: str, session: SessionState | None = None) -> AgentRunResult:
         """
@@ -184,25 +186,37 @@ class AgentRuntime:
         # 计算本轮即将分配的轮次编号（从 1 开始单调递增）
         next_turn_id = active_session.turn_count + 1
 
-        # Memory 预处理 + 召回（Turn Start）：
-        # 1) 先处理显式遗忘指令（如“不要记住…”），确保刚要求删除的记忆不会被本轮 recall() 重新召回（BC-06）；
+        # Memory & Skill 预处理 + 召回（Turn Start）：
+        # 1) 先处理显式遗忘指令（BC-06）与上一轮延迟负面反馈（“不对/错了/重来”降权刚归档记忆与技能）；
         # 2) 再按相关性召回一次，轮内多步工具 Loop 保持稳定。
         recalled_memories: list[str] = []
+        turn_start_notes: list[str] = []
+        if self.skill_manager is not None and hasattr(self.skill_manager, "observe_turn_start"):
+            skill_fb_note = self.skill_manager.observe_turn_start(
+                session_id=active_session.session_id,
+                user_id=active_session.user_id,
+                user_input=cleaned_input,
+                memory_manager=self.memory_manager,
+            )
+            if skill_fb_note:
+                turn_start_notes.append(skill_fb_note)
+
         if self.memory_manager is not None:
-            mem_action_note: str | None = None
             if hasattr(self.memory_manager, "process_turn_start"):
                 mem_action_note = self.memory_manager.process_turn_start(
                     session_id=active_session.session_id,
                     user_id=active_session.user_id,
                     user_input=cleaned_input,
                 )
+                if mem_action_note:
+                    turn_start_notes.append(mem_action_note)
             recalled_memories = self.memory_manager.recall(
                 session_id=active_session.session_id,
                 user_id=active_session.user_id,
                 query=cleaned_input,
             )
-            if mem_action_note:
-                recalled_memories = [mem_action_note] + recalled_memories
+        if turn_start_notes:
+            recalled_memories = turn_start_notes + recalled_memories
 
         # 在塞入新消息前检查是否达到压缩阈值；若触发 LLM 摘要，把摘要 Token 单独计入 summary_usage
         compacted = False
@@ -474,6 +488,11 @@ class AgentRuntime:
                     duration_ms=(time.perf_counter() - run_start) * 1000,
                     error=err_msg,
                 )
+                self._notify_skill_turn_end(
+                    session=active_session,
+                    user_input=cleaned_input,
+                    result=result,
+                )
                 self._emit_trace(result)
                 return result
 
@@ -542,6 +561,11 @@ class AgentRuntime:
                     recalled_memories=recalled_memories,
                     duration_ms=(time.perf_counter() - run_start) * 1000,
                     error="output_truncated_length",
+                )
+                self._notify_skill_turn_end(
+                    session=active_session,
+                    user_input=cleaned_input,
+                    result=result,
                 )
                 self._emit_trace(result)
                 return result
@@ -622,6 +646,11 @@ class AgentRuntime:
                     duration_ms=(time.perf_counter() - run_start) * 1000,
                     error="empty_llm_response",
                 )
+                self._notify_skill_turn_end(
+                    session=active_session,
+                    user_input=cleaned_input,
+                    result=result,
+                )
                 self._emit_trace(result)
                 return result
 
@@ -683,6 +712,11 @@ class AgentRuntime:
                     compacted=compacted,
                     recalled_memories=recalled_memories,
                     duration_ms=(time.perf_counter() - run_start) * 1000,
+                )
+                self._notify_skill_turn_end(
+                    session=active_session,
+                    user_input=cleaned_input,
+                    result=result,
                 )
                 self._emit_trace(result)
                 return result
@@ -994,8 +1028,34 @@ class AgentRuntime:
             duration_ms=(time.perf_counter() - run_start) * 1000,
             error="max_steps_reached",
         )
+        self._notify_skill_turn_end(
+            session=active_session,
+            user_input=cleaned_input,
+            result=result,
+        )
         self._emit_trace(result)
         return result
+
+    def _notify_skill_turn_end(
+        self,
+        *,
+        session: SessionState,
+        user_input: str,
+        result: AgentRunResult,
+    ) -> None:
+        """旁路通知 SkillManager：结算已调用 Skill 的成败，并在满足筛选条件时归档情景记忆与提炼 Skill。"""
+        if self.skill_manager is None or not hasattr(self.skill_manager, "observe_turn_end"):
+            return
+        try:
+            self.skill_manager.observe_turn_end(
+                session=session,
+                user_input=user_input,
+                result=result,
+                memory_manager=self.memory_manager,
+                llm=self.llm,
+            )
+        except Exception:  # noqa: BLE001 - 旁路经验学习失败绝不影响主对话返回
+            pass
 
     def _record_turn_checkpoint(
         self,

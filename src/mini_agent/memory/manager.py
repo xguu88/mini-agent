@@ -417,6 +417,50 @@ class MemoryManager:
         self._save_json()
         return True
 
+    def downgrade_memory(
+        self,
+        memory_id: str,
+        *,
+        session_id: str | None = None,
+        user_id: str | None = None,
+        confidence: float = 0.2,
+        importance: float = 0.2,
+        tag: str = "[用户已纠错/待核实]",
+    ) -> bool:
+        """
+        对单条记忆执行延迟负面反馈降权（例如下一轮用户指出“不对/错了/重来”）：
+        显著降低其 confidence 与 importance 并添加警示前缀，避免错误经验被高优召回。
+        """
+        entry = self.get_memory(memory_id, session_id=session_id, user_id=user_id)
+        if entry is None:
+            return False
+
+        new_content = entry.content if entry.content.startswith(tag) else f"{tag} {entry.content}"
+        new_conf = max(0.0, min(1.0, float(confidence)))
+        new_imp = max(0.0, min(1.0, float(importance)))
+
+        if self._db_path:
+            with open_sqlite(self._db_path) as conn:
+                with conn:
+                    cur = conn.execute(
+                        """
+                        UPDATE memories
+                        SET content = ?, confidence = ?, importance = ?
+                        WHERE id = ?
+                        """,
+                        (new_content, new_conf, new_imp, memory_id),
+                    )
+            return cur.rowcount > 0
+
+        for e in self._entries:
+            if e.id == memory_id:
+                e.content = new_content
+                e.confidence = new_conf
+                e.importance = new_imp
+                self._save_json()
+                return True
+        return False
+
     def forget_matching(
         self,
         query: str,

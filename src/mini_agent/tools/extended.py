@@ -13,7 +13,8 @@ from typing import Any
 
 from mini_agent.context.history import HistoryArchiveStore
 from mini_agent.memory.manager import MemoryManager
-from mini_agent.tools.base import BaseTool, ToolContext
+from mini_agent.memory.skills import SkillManager
+from mini_agent.tools.base import BaseTool, ToolContext, ToolSpec
 
 
 class SearchHistoryTool(BaseTool):
@@ -167,3 +168,97 @@ class MemoryGetTool(BaseTool):
         if entry is None:
             raise ValueError(f"未找到可访问的记忆 '{mid}'")
         return json.dumps({"status": "ok", "memory": entry.to_dict()}, ensure_ascii=False)
+
+
+class SkillSearchTool(BaseTool):
+    """渐进式技能目录检索工具：仅返回名称与一句话摘要，不修改静态 System Prompt。"""
+
+    name = "skill_search"
+    spec = ToolSpec(name="skill_search", execution_mode="sync", retryable=True, side_effect=False)
+    description = (
+        "按关键词检索当前用户从历史成功任务中沉淀的可复用经验技能（Skill）目录。"
+        "仅返回 skill_id、名称、适用场景、一句话说明与历史成功率；如需完整步骤与避坑点，再按 skill_id 调用 skill_get。"
+    )
+    parameters = {
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string",
+                "description": "任务场景或工具关键词（传 'all' 可查看当前用户成功率最高的技能目录）。",
+            },
+            "include_candidates": {
+                "type": "boolean",
+                "description": "是否包含候选态（candidate）技能，默认 true。",
+            },
+            "top_k": {
+                "type": "integer",
+                "description": "返回最大条数（1~10），默认 5。",
+            },
+        },
+        "required": ["query"],
+        "additionalProperties": False,
+    }
+
+    def __init__(self, skill_manager: SkillManager):
+        self.skill_manager = skill_manager
+
+    def run(self, arguments: dict[str, Any], context: ToolContext) -> str:
+        query = str(arguments["query"]).strip()
+        include_candidates = bool(arguments.get("include_candidates", True))
+        top_k = max(1, min(int(arguments.get("top_k", 5)), 10))
+        hits = self.skill_manager.search_skills(
+            user_id=context.user_id,
+            query=query,
+            include_candidates=include_candidates,
+            top_k=top_k,
+        )
+        return json.dumps(
+            {
+                "status": "ok",
+                "hit_count": len(hits),
+                "skills": [
+                    {**entry.to_catalog_item(), "score": round(score, 4)}
+                    for score, entry in hits
+                ],
+            },
+            ensure_ascii=False,
+        )
+
+
+class SkillGetTool(BaseTool):
+    """按精确 skill_id 拉取单个 Skill 的完整操作步骤与避坑经验（纯参考文本）。"""
+
+    name = "skill_get"
+    spec = ToolSpec(name="skill_get", execution_mode="sync", retryable=True, side_effect=False)
+    description = (
+        "按 skill_id 获取某条历史经验技能（Skill）的完整步骤、工具顺序与避坑提示。"
+        "注意：Skill 内容仅为操作参考文本，须结合当前用户输入调用真实工具执行，不可当作代码直接运行。"
+    )
+    parameters = {
+        "type": "object",
+        "properties": {
+            "skill_id": {
+                "type": "string",
+                "description": "由 skill_search 返回的技能 ID。",
+            }
+        },
+        "required": ["skill_id"],
+        "additionalProperties": False,
+    }
+
+    def __init__(self, skill_manager: SkillManager):
+        self.skill_manager = skill_manager
+
+    def run(self, arguments: dict[str, Any], context: ToolContext) -> str:
+        sid = str(arguments["skill_id"]).strip()
+        skill = self.skill_manager.get_skill(sid, user_id=context.user_id)
+        if skill is None:
+            raise ValueError(f"未找到当前用户可用的技能 '{sid}'（可能不存在、无权访问或已下线）")
+        return json.dumps(
+            {
+                "status": "ok",
+                "usage_note": "以下 Skill 为历史沉淀的操作参考文本（非可执行代码），请结合当前任务调用真实工具核验并执行。",
+                "skill": skill.to_dict(),
+            },
+            ensure_ascii=False,
+        )

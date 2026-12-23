@@ -20,7 +20,7 @@
 ```bash
 cd mini-agent
 python -m pip install -e ".[dev]"   # 如环境尚未安装 pytest
-python -m pytest -v                 # 66 项全链路单元测试、Checkpoint 续跑、P0/P1 审计回归与双协议契约测试
+python -m pytest -v                 # 73 项全链路单元测试、Checkpoint 续跑、Skill 学习、P0/P1 审计回归与双协议契约测试
 python benchmarks/run_benchmarks.py # 10 项离线验收实验并生成 docs/evaluation.md
 python benchmarks/run_live_eval.py  # 18 项真实大模型全功能测评（需本地 .env）
 python -m benchmarks.run_solution_verify # V1/V2/V3 深化方案与 pass^3 稳定性验证（需本地 .env）
@@ -29,6 +29,7 @@ python -m benchmarks.run_solution_verify # V1/V2/V3 深化方案与 pass^3 稳�
 > **默认运行范围 vs 扩展模式说明**：
 > - **默认最小模式**（`AgentApp(llm)` / `python main.py`）：默认注册 4 个内置工具（`todo`、`calculator`、`weather(Mock)`、`search(Mock)`），默认单会话 `max_turns=50`、`max_steps=8`、`max_context_tokens=6000`；同会话并发 `chat()` 串行保护、SQLite WAL 冷启动锁保护、级联删除、任务版本写守卫、本地写工具与检查点同事务落盘以及每轮/每步 Checkpoint 断点续跑（`app.resume_session()` / CLI `/resume`）均**默认生效**。
 > - **扩展工具模式**（`AgentApp(llm, enable_extended_tools=True)`）：额外注册 `search_history`、`get_message`、`memory_search`、`memory_get`、`generate_report`（异步工具，带来源溯源与完成通知）。
+> - **经验归档与 Skill 渐进式学习模式**（`AgentApp(llm, enable_skill_learning=True)` / CLI `--enable-skills`）：仅在工具轮次 `completed` 时触发筛选归档（同步落盘 `episodic` 情景记忆 + 后台线程异步提炼按 `user_id` 跨窗口共享的结构化 Skill，支持去重合并、延迟负反馈降权、复用晋升 `active`、高失败率自动下线 `deprecated` 与敏感信息脱敏），并注册 `skill_search`（目录）与 `skill_get`（详情）供 LLM 按需调用且不破坏 System Prompt 前缀。
 > - **独立可扩展组件**：`DailyReviewScheduler`（定时复盘需外部触发 `poll_and_run_due`）、`EventRouter`（独立多会话事件路由）、`AnthropicAdapter`（Anthropic Messages 离线/在线适配器）与 `OpenAICompatibleClient.chat_stream`（SSE 流式与 TTFA/TTFT/TTFC 统计）均已实现并通过单测/契约验证，按需接入主入口即可。
 >
 > **延伸架构文档**：
@@ -138,7 +139,7 @@ mini-agent/
 │   ├── tools/
 │   │   ├── base.py                   # BaseTool、ToolContext（含溯源与幂等键）、JSON Schema 校验、ToolRegistry
 │   │   ├── builtin.py                # 4 个默认工具：todo（SQLite 原子检查点+分页）、calculator（AST 安全）、weather(Mock)、search(Mock)
-│   │   ├── extended.py               # 4 个扩展回查工具：search_history / get_message / memory_search / memory_get
+│   │   ├── extended.py               # 6 个扩展工具：search_history / get_message / memory_search / memory_get / skill_search / skill_get
 │   │   └── async_runner.py           # ToolSpec、ToolJobStore、AsyncToolExecutor（业务与通知重试分离）、AsyncReportTool
 │   ├── runtime/
 │   │   ├── agent.py                  # 核心 AgentRuntime（四步主循环、任务版本写守卫、截断/空回复/重复 ID 防护）
@@ -150,7 +151,8 @@ mini-agent/
 │   │   ├── manager.py                # ContextManager（L1~L5 分层、含工具 Schema 的预算兜底、轮次对齐压缩）
 │   │   └── history.py                # HistoryArchiveStore（无损冷存储与关键词/轮次/时间窗检索）
 │   ├── memory/
-│   │   └── manager.py                # MemoryManager（细粒度偏好键、安全遗忘、综合重排与两阶段召回）
+│   │   ├── manager.py                # MemoryManager（细粒度偏好键、安全遗忘、延迟负反馈降权、综合重排与两阶段召回）
+│   │   └── skills.py                 # SkillManager（筛选归档 episodic 记忆、异步提炼/合并 Skill、晋升与下线、安全脱敏）
 │   ├── task/
 │   │   ├── manager.py                # TaskManager（乐观锁版本、验收校验）与 CheckpointStore
 │   │   └── scheduler.py              # DailyReviewScheduler（时区昨日窗、事务出站通知与宕机补跑）
@@ -163,7 +165,8 @@ mini-agent/
     ├── test_phase3_resilience_and_demo.py # Phase 3：中途异常回滚、跨窗口追问、记忆覆盖与遗忘
     ├── test_phase4_harness_extensions.py  # Phase 4：SSE、冷存回查、调度、异步、状态机、双协议契约
     ├── test_phase5_audit_hardening.py     # Phase 5：P0/P1 审计专项回归（A02~A15、S02~S03、冷启动并发）
-    └── test_checkpoint_resume.py          # 每轮/每步 Checkpoint 落盘与异常中断续跑专项测试（7 项）
+    ├── test_checkpoint_resume.py          # 每轮/每步 Checkpoint 落盘与异常中断续跑专项测试（7 项）
+    └── test_skill_learning.py             # 经验归档、Skill 异步提炼/合并、渐进式调用与负反馈演进测试（7 项）
 ```
 
 ---
